@@ -73,6 +73,7 @@ export default {
   "toolbar.alignRight": "右向きに揃える",
   "toolbar.wrap": "テキストを折りたたむ",
   "toolbar.wrapLabel": "包み込む",
+  "toolbar.lineBreak": "改行",
   "toolbar.merge": "セルをマージする",
   "toolbar.mergeLabel": "マージ",
   "toolbar.numberFormat": "数値形式",

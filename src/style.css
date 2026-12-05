@@ -9,6 +9,12 @@
   background: #fff;
 }
 
+/* WebKit can select a canvas as a page element on right-click. */
+.uos-editor__canvas canvas[id^="univer-sheet-main-canvas_"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .uos-editor--without-header { grid-template-rows: minmax(0, 1fr); }
 /* Native notices belong to this embedded editor. Viewport-fixed notices can
  * sit behind a host header outside an isolated editor's stacking context. */
@@ -396,6 +402,8 @@
 .uos-office-stack {display:flex;flex-direction:column;justify-content:space-between;width:100%;height:48px;gap:0;}
 .uos-office-line {display:flex;align-items:center;justify-content:space-between;height:24px;gap:2px;white-space:nowrap;}
 .uos-office-line .uos-office-button {height:24px;min-width:24px;padding:2px 3px;}
+.uos-office-wrap-line .uos-office-button { max-width: 100%; }
+.uos-office-wrap-line .uos-office-small-label { overflow: hidden; text-overflow: ellipsis; }
 .uos-office-font {flex:1;min-width:0!important;justify-content:space-between!important;overflow:hidden;text-overflow:ellipsis;padding:3px 5px!important;}
 .uos-office-size {min-width:42px!important;justify-content:space-between!important;}
 .uos-office-format {width:100%;justify-content:space-between!important;padding:3px 5px!important;}
