@@ -73,6 +73,7 @@ export default {
   "toolbar.alignRight": "右對齊",
   "toolbar.wrap": "自動換行",
   "toolbar.wrapLabel": "換行",
+  "toolbar.lineBreak": "換行",
   "toolbar.merge": "合併單元格",
   "toolbar.mergeLabel": "合併",
   "toolbar.numberFormat": "數字格式",

@@ -73,6 +73,7 @@ export default {
   "toolbar.alignRight": "Выравнить справа",
   "toolbar.wrap": "Обернуть текст",
   "toolbar.wrapLabel": "Упаковка",
+  "toolbar.lineBreak": "Новая строка",
   "toolbar.merge": "Слияние ячеек",
   "toolbar.mergeLabel": "Слияние",
   "toolbar.numberFormat": "Формат чисел",

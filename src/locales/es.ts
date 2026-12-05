@@ -73,6 +73,7 @@ export default {
   "toolbar.alignRight": "Alinear a la derecha",
   "toolbar.wrap": "Rellenar texto",
   "toolbar.wrapLabel": "Envolver",
+  "toolbar.lineBreak": "Salto de línea",
   "toolbar.merge": "Unir celdas",
   "toolbar.mergeLabel": "Unir",
   "toolbar.numberFormat": "Formato numérico",

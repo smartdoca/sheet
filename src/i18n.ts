@@ -75,6 +75,7 @@ const MESSAGES: ReadonlyArray<readonly [string, string, string]> = [
   ['toolbar.alignRight', '右对齐', 'Align right'],
   ['toolbar.wrap', '自动换行', 'Wrap text'],
   ['toolbar.wrapLabel', '换行', 'Wrap'],
+  ['toolbar.lineBreak', '换行', 'New line'],
   ['toolbar.merge', '合并单元格', 'Merge cells'],
   ['toolbar.mergeLabel', '合并', 'Merge'],
   ['toolbar.numberFormat', '数字格式', 'Number format'],

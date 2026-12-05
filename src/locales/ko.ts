@@ -73,6 +73,7 @@ export default {
   "toolbar.alignRight": "오른쪽 정렬",
   "toolbar.wrap": "텍스트를 감싸기",
   "toolbar.wrapLabel": "묶기",
+  "toolbar.lineBreak": "줄바꿈",
   "toolbar.merge": "셀 병합",
   "toolbar.mergeLabel": "병합",
   "toolbar.numberFormat": "숫자 형식",
