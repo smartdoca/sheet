@@ -8,7 +8,7 @@ import { UniverSheetsHyperLinkPreset } from '@univerjs/preset-sheets-hyper-link'
 import { UniverSheetsNotePreset } from '@univerjs/preset-sheets-note'
 import { UniverSheetsSortPreset } from '@univerjs/preset-sheets-sort'
 import { UniverSheetsTablePreset } from '@univerjs/preset-sheets-table'
-import { LocaleService,IUniverInstanceService,UniverInstanceType,type DocumentDataModel } from '@univerjs/core'
+import { ThemeService,LocaleService,IUniverInstanceService,UniverInstanceType,type DocumentDataModel } from '@univerjs/core'
 import {HoverManagerService,IEditorBridgeService} from '@univerjs/sheets-ui'
 import { createUniver, LocaleType } from '@univerjs/presets'
 import { createTranslator } from './i18n'
@@ -16,6 +16,7 @@ import { nativeLocale, nativeMessages } from './univer-locales'
 
 import type { SpreadsheetRuntimeFactory } from './types'
 import { createUniverImageIoService } from './resources'
+import { ICanvasColorService } from '@univerjs/engine-render'
 import { FilledCellGridlines } from './filledCellGridlines'
 import { createCapabilityMenuConfig } from './capabilityMenus'
 import { HostMenusPlugin } from './hostMenus'
@@ -88,7 +89,7 @@ export const createDefaultSpreadsheetRuntime: SpreadsheetRuntimeFactory = ({
     if (disposed || runtime.univerAPI.getCurrentLifecycleStage() < runtime.univerAPI.Enum.LifecycleStages.Rendered) return
     for (const unitId of pendingGridlines) {
       if (runtime.univerAPI.getWorkbook(unitId)) {
-        runtime.univerAPI.registerSheetMainExtension(unitId, new FilledCellGridlines())
+        runtime.univerAPI.registerSheetMainExtension(unitId, new FilledCellGridlines(color => runtime.univer.__getInjector().get(ICanvasColorService).getRenderColor(color)))
       }
       pendingGridlines.delete(unitId)
     }
@@ -118,6 +119,10 @@ export const createDefaultSpreadsheetRuntime: SpreadsheetRuntimeFactory = ({
     })
     signal.addEventListener('abort', abort, {once:true})
   })
+  const themeService = runtime.univer.__getInjector().get(ThemeService)
+  const applyColorMode: NonNullable<ReturnType<SpreadsheetRuntimeFactory>['applyColorMode']> = colorMode => {
+    if (themeService.darkMode !== (colorMode === 'dark')) themeService.setDarkMode(colorMode === 'dark')
+  }
   const applyLocale = (nextLocale: string, pack?: typeof languagePack) => {
     imageTranslator=createTranslator(nextLocale,pack?.editor)
     const service = runtime.univer.__getInjector().get(LocaleService)
@@ -133,5 +138,5 @@ export const createDefaultSpreadsheetRuntime: SpreadsheetRuntimeFactory = ({
     const document=location?injector.get(IUniverInstanceService).getUnit<DocumentDataModel>(bridge.getCurrentEditorId(),UniverInstanceType.UNIVER_DOC)?.getSnapshot():undefined
     return collectImageGallery(workbook.save(),floating,location&&document?{cell:{workbookId:location.unitId,sheetId:location.sheetId,row:location.row,column:location.column},document}:undefined)
   }
-  return { ...runtime, refreshUserMentions:()=>refreshUserMentions(), applyLocale, whenRendered, getImageGallery, get formatPainter(){return formatPainter},refreshInlineImages:(assetId?:string)=>refreshInlineImages(assetId), get nativeText(){return nativeText}, getUndoRedoState:()=>getUndoRedoState(), getTextFormatState:()=>getTextFormatState(), updateHostMenus: (...args: Parameters<typeof updateHostMenus>) => updateHostMenus(...args) } as unknown as ReturnType<SpreadsheetRuntimeFactory>
+  return { ...runtime, refreshUserMentions:()=>refreshUserMentions(), applyColorMode, applyLocale, whenRendered, getImageGallery, get formatPainter(){return formatPainter},refreshInlineImages:(assetId?:string)=>refreshInlineImages(assetId), get nativeText(){return nativeText}, getUndoRedoState:()=>getUndoRedoState(), getTextFormatState:()=>getTextFormatState(), updateHostMenus: (...args: Parameters<typeof updateHostMenus>) => updateHostMenus(...args) } as unknown as ReturnType<SpreadsheetRuntimeFactory>
 }

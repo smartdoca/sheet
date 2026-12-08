@@ -114,6 +114,8 @@ export interface SpreadsheetRuntime {
   refreshUserMentions?():void
   getImageGallery?(floating:readonly import('./floatingModel').FloatingObjectView[]):import('./inlineTypes').SpreadsheetImageGalleryItem[]
   formatPainter?:SpreadsheetFormatPainter
+  /** Repaints the current worksheet and chrome without changing workbook data. */
+  applyColorMode?(colorMode: 'light' | 'dark'): void
   /** Switches Univer UI copy without recreating the workbook or plugins. */
   applyLocale?(locale: string, languagePack?: SpreadsheetLanguagePack): void
 }

@@ -84,6 +84,8 @@ import './style.css'
 const EMPTY_REMOTE_SELECTIONS: SpreadsheetRemoteSelection[] = []
 
 export interface SpreadsheetEditorProps {
+  /** Controls the worksheet display and controls. Defaults to light. */
+  colorMode?: 'light' | 'dark'
   renderCellObject?: (object: import('./types').SpreadsheetCellObject) => import('react').ReactNode
   onInsertResource?: (kind: 'image' | 'floating-image' | 'attachment') => void
   /** Return true synchronously to claim this paste; host uploads/resolves asynchronously. */
@@ -328,6 +330,7 @@ export const SpreadsheetEditor = forwardRef<
     toolbarEnd,
     inlineActions,
     locale = 'zh',
+    colorMode = 'light',
     messages,
     languagePacks,
     runtimeFactory = createDefaultSpreadsheetRuntime,
@@ -508,6 +511,9 @@ export const SpreadsheetEditor = forwardRef<
   const t = useMemo(() => createTranslator(locale, { ...languagePack?.editor, ...messages }), [languagePack, locale, messages])
   const tRef = useRef(t)
   tRef.current = t
+  const colorModeRef = useRef(colorMode)
+  colorModeRef.current = colorMode
+  useEffect(() => { runtimeRef.current?.applyColorMode?.(colorMode) }, [colorMode])
   const localeRef = useRef(locale)
   localeRef.current = locale
   const languagePackRef = useRef(languagePack)
@@ -1315,6 +1321,7 @@ export const SpreadsheetEditor = forwardRef<
         })
         effectRuntime = runtime
         runtimeRef.current = runtime
+        runtime.applyColorMode?.(colorModeRef.current)
         const chartRegistration = runtime.univerAPI.registerComponent(
           ANALYSIS_CHART_COMPONENT,
           AnalysisChart,
@@ -1845,6 +1852,7 @@ export const SpreadsheetEditor = forwardRef<
     <div
       ref={editorRef}
       lang={intlLocale(locale)}
+      data-color-mode={colorMode}
       className={[
         'uos-editor',
         !showHeader && 'uos-editor--without-header',
