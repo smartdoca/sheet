@@ -142,3 +142,5 @@ Other entry points:
 | `@smartdoca/sheet/model` | Workbook projection and recovery. |
 | `@smartdoca/sheet/preferences` | Pure personal-view preference type and validator. |
 | `@smartdoca/sheet/xlsx` | `xlsxToSnapshot` and `snapshotToXlsx`. |
+
+Pass `colorMode="dark"` to `SpreadsheetEditor` to switch the worksheet and controls to dark display. The default is light.

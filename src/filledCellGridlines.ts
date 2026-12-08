@@ -8,6 +8,8 @@ export class FilledCellGridlines extends SheetExtension {
   override uKey = 'uos.filled-cell-gridlines'
   protected override Z_INDEX = 22
 
+  constructor(private readonly renderColor = (color: string) => color) { super() }
+
   override draw(...[ctx, , skeleton, diffRanges, info]: Parameters<SheetExtension['draw']>) {
     if (!info || skeleton.showGridlines === BooleanNumber.FALSE ||
       (this.parent as Spreadsheet | null)?.forceDisableGridlines) return
@@ -16,7 +18,7 @@ export class FilledCellGridlines extends SheetExtension {
     if (!cells.length) return
     ctx.save()
     ctx.setLineWidthByPrecision(1)
-    ctx.strokeStyle = skeleton.gridlinesColor ?? ctx.renderConfig.gridlinesColor ?? 'rgb(214,216,219)'
+    ctx.strokeStyle = this.renderColor(skeleton.gridlinesColor ?? ctx.renderConfig.gridlinesColor ?? 'rgb(214,216,219)')
     ctx.translateWithPrecisionRatio(0.5, 0.5)
     ctx.beginPath()
     for (const { startX, startY, endX, endY } of cells) {
