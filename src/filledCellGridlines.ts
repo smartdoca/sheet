@@ -1,5 +1,24 @@
-import { BooleanNumber, type IRange } from '@univerjs/core'
+import { BooleanNumber, type IRange, type ThemeService } from '@univerjs/core'
 import { SheetExtension, type Spreadsheet, type SpreadsheetSkeleton } from '@univerjs/engine-render'
+
+export function setupDarkGridlines(sheet: Pick<Spreadsheet, 'draw' | 'isPrinting'>, theme: Pick<ThemeService, 'darkMode'>) {
+  const draw = sheet.draw
+  sheet.draw = function (context, viewport) {
+    const config = context.renderConfig
+    if (!theme.darkMode || this.isPrinting || config.gridlinesColor != null) {
+      draw.call(this, context, viewport)
+      return
+    }
+    // Univer inverts canvas color inputs in dark mode. This neutral renders
+    // as a more visible grid, below selections and authored cell borders.
+    context.renderConfig = { ...config, gridlinesColor: '#939aa5' }
+    try {
+      draw.call(this, context, viewport)
+    } finally {
+      context.renderConfig = config
+    }
+  }
+}
 
 /** Restore only the gridlines covered by fills, before text and explicit borders.
  * This is view-only: it never manufactures cell borders or content transactions.
@@ -7,8 +26,6 @@ import { SheetExtension, type Spreadsheet, type SpreadsheetSkeleton } from '@uni
 export class FilledCellGridlines extends SheetExtension {
   override uKey = 'uos.filled-cell-gridlines'
   protected override Z_INDEX = 22
-
-  constructor(private readonly renderColor = (color: string) => color) { super() }
 
   override draw(...[ctx, , skeleton, diffRanges, info]: Parameters<SheetExtension['draw']>) {
     if (!info || skeleton.showGridlines === BooleanNumber.FALSE ||
@@ -18,7 +35,7 @@ export class FilledCellGridlines extends SheetExtension {
     if (!cells.length) return
     ctx.save()
     ctx.setLineWidthByPrecision(1)
-    ctx.strokeStyle = this.renderColor(skeleton.gridlinesColor ?? ctx.renderConfig.gridlinesColor ?? 'rgb(214,216,219)')
+    ctx.strokeStyle = skeleton.gridlinesColor ?? ctx.renderConfig.gridlinesColor ?? 'rgb(214,216,219)'
     ctx.translateWithPrecisionRatio(0.5, 0.5)
     ctx.beginPath()
     for (const { startX, startY, endX, endY } of cells) {
