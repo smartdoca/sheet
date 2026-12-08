@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BooleanNumber, ObjectMatrix } from '@univerjs/core'
 import { type SpreadsheetSkeleton } from '@univerjs/engine-render'
-import { FilledCellGridlines, getFilledGridlineRects } from './filledCellGridlines'
+import { FilledCellGridlines, getFilledGridlineRects, setupDarkGridlines } from './filledCellGridlines'
 
 const view = { startRow: 0, endRow: 2, startColumn: 0, endColumn: 2 }
 function fixture() {
@@ -69,5 +69,26 @@ describe('gridlines over background fills', () => {
     expect(ext.zIndex).toBeLessThan(30)
     Object.assign(f.skeleton, { showGridlines: BooleanNumber.FALSE })
     draw(); expect(ctx.stroke).toHaveBeenCalledTimes(1)
+  })
+  it('projects the default grid color only while drawing a dark on-screen sheet', () => {
+    const theme = { darkMode: true }
+    const config = { unrelated: true }
+    const context = { renderConfig: config }
+    const colors: Array<string | undefined> = []
+    const sheet = {
+      isPrinting: false,
+      draw: (ctx: { renderConfig: Record<string, unknown> }) => colors.push(ctx.renderConfig.gridlinesColor as string | undefined),
+    }
+    setupDarkGridlines(sheet, theme)
+    sheet.draw(context)
+    expect(colors).toEqual(['#939aa5'])
+    expect(context.renderConfig).toBe(config)
+
+    sheet.isPrinting = true
+    sheet.draw(context)
+    sheet.isPrinting = false
+    theme.darkMode = false
+    sheet.draw(context)
+    expect(colors).toEqual(['#939aa5', undefined, undefined])
   })
 })

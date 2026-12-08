@@ -16,8 +16,8 @@ import { nativeLocale, nativeMessages } from './univer-locales'
 
 import type { SpreadsheetRuntimeFactory } from './types'
 import { createUniverImageIoService } from './resources'
-import { ICanvasColorService } from '@univerjs/engine-render'
-import { FilledCellGridlines } from './filledCellGridlines'
+import { IRenderManagerService, Spreadsheet } from '@univerjs/engine-render'
+import { FilledCellGridlines, setupDarkGridlines } from './filledCellGridlines'
 import { createCapabilityMenuConfig } from './capabilityMenus'
 import { HostMenusPlugin } from './hostMenus'
 import { TextFormattingPlugin } from './textFormatting'
@@ -84,12 +84,16 @@ export const createDefaultSpreadsheetRuntime: SpreadsheetRuntimeFactory = ({
   runtime.univer.registerPlugin(TextFormattingPlugin, {container,imagePreview,userMentions,bindUserMentions:(refresh:()=>void)=>{refreshUserMentions=refresh},imageLabels:()=>({loading:imageTranslator('image.loading'),unavailable:imageTranslator('image.unavailable')}),bindPainter:(painter:typeof formatPainter)=>{formatPainter=painter},bindImages:(refresh:typeof refreshInlineImages)=>{refreshInlineImages=refresh},bindHistory:(query:typeof getUndoRedoState)=>{getUndoRedoState=query},bindNative:(api:typeof nativeText)=>{nativeText=api},bind:(query:typeof getTextFormatState)=>{getTextFormatState=query}})
   runtime.univer.registerPlugin(HostMenusPlugin, { bind: (update: typeof updateHostMenus) => { updateHostMenus = update }, onError: (error: unknown) => runtime.univerAPI.showMessage({ content: String(error) }) })
   const pendingGridlines = new Set<string>()
+  const injector = runtime.univer.__getInjector()
+  const themeService = injector.get(ThemeService)
   let disposed = false
   const attachGridlines = () => {
     if (disposed || runtime.univerAPI.getCurrentLifecycleStage() < runtime.univerAPI.Enum.LifecycleStages.Rendered) return
     for (const unitId of pendingGridlines) {
       if (runtime.univerAPI.getWorkbook(unitId)) {
-        runtime.univerAPI.registerSheetMainExtension(unitId, new FilledCellGridlines(color => runtime.univer.__getInjector().get(ICanvasColorService).getRenderColor(color)))
+        const sheet = injector.get(IRenderManagerService).getRenderById(unitId)?.mainComponent
+        if (sheet instanceof Spreadsheet) setupDarkGridlines(sheet, themeService)
+        runtime.univerAPI.registerSheetMainExtension(unitId, new FilledCellGridlines())
       }
       pendingGridlines.delete(unitId)
     }
@@ -119,7 +123,6 @@ export const createDefaultSpreadsheetRuntime: SpreadsheetRuntimeFactory = ({
     })
     signal.addEventListener('abort', abort, {once:true})
   })
-  const themeService = runtime.univer.__getInjector().get(ThemeService)
   const applyColorMode: NonNullable<ReturnType<SpreadsheetRuntimeFactory>['applyColorMode']> = colorMode => {
     if (themeService.darkMode !== (colorMode === 'dark')) themeService.setDarkMode(colorMode === 'dark')
   }
