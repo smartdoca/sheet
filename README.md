@@ -144,3 +144,7 @@ Other entry points:
 | `@smartdoca/sheet/xlsx` | `xlsxToSnapshot` and `snapshotToXlsx`. |
 
 Pass `colorMode="dark"` to `SpreadsheetEditor` to switch the worksheet and controls to dark display. The default is light.
+
+## Integration changes in 0.2.25
+
+Use the interactions entry for gesture, focus, draft, custom cell and find helpers. maxInlineImageHeight caps the image contribution to automatic row measurement in CSS pixels. revealCommentAnchor accounts for frozen panes. Use resolveCommentAnchorRanges for display coordinates. The model entry provides sheetIndex for detached comparison.

@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {cellPasteHtml} from './cellPaste'
 import type {SpreadsheetEditorHandle} from './types'
 import type {EditorTranslator} from './i18n'
 import type {InlineUploadBatch,InlineUploadState} from './inlineUploads'
@@ -15,10 +16,11 @@ export function InlineClipboardUploads({handle,readOnly,t}:{handle:SpreadsheetEd
       const owner=root.current?.closest('.uos-editor')
       const active=current.current.handle.getNativeText()?.getState()
       if(!owner?.contains(event.target as Node)&&!active)return
+      const files=Array.from(event.clipboardData.files)
+      if(!current.current.readOnly&&cellPasteHtml(files.map(file=>file.type),event.clipboardData.getData('text/html'),event.clipboardData.getData('text/plain')))return
       event.preventDefault();event.stopImmediatePropagation()
       if(current.current.readOnly){setError(current.current.t('upload.readOnly'));return}
       if(batch.current&&['uploading','failed'].includes(batch.current.getState().status)){setError(current.current.t('upload.busy'));return}
-      const files=Array.from(event.clipboardData.files)
       void current.current.handle.startInlineUpload(files,'auto').then(next=>{if(!mounted){next.cancel();return}batch.current=next;off.current?.();off.current=next.subscribe(setState)}).catch(e=>{if(mounted)setError(String(e))})
     }
     document.addEventListener('paste',paste,true)

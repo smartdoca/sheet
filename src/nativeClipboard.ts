@@ -6,6 +6,7 @@ import type {SpreadsheetNativeText} from './inlineTypes'
 import {inlinePlainText,validateInlineDocument} from './inlineMedia'
 import {decodeInlineClipboard,encodeInlineClipboard,inlineTextFragment,type InlineClipboardFragment} from './inlineClipboard'
 import {clipSelectAllCopyRange} from './selectAllCopy'
+import {cellPasteHtml} from './cellPaste'
 import {attachNativeSelectAll} from './nativeSelectAll'
 
 /** Pinned engine adapter. Native paste still owns selection, mutations and undo.
@@ -141,11 +142,22 @@ export function attachNativeClipboard(injector:Injector,native:SpreadsheetNative
       const fragment=parseDoc(raw,html)
       if(fragment)return native.insertFragment(target,fragment)
     }
+    const files=item.types.filter(t=>!t.startsWith('text/'))
+    if(files.some(t=>t.startsWith('image/'))){
+      const text=item.types.includes('text/plain')?await(await item.getType('text/plain')).text():undefined
+      const cells=cellPasteHtml(files,html,text)
+      if(cells){
+        const table=new ClipboardItem({'text/html':new Blob([cells],{type:'text/html'})})
+        return run(cells,()=>paste.call(this,table,type))
+      }
+    }
     return run(html,()=>paste.call(this,item,type))
     }finally{if(target)native.release(target)}
   }
   service.legacyPaste=function(html,text,files){
     if(native.getState()&&!native.getState()!.formula){const fragment=parseDoc(undefined,html);if(fragment)return Promise.resolve(insertCaptured(fragment))}
+    const cells=files?.length?cellPasteHtml(files.map(file=>file.type),html,text):undefined
+    if(cells)return run(cells,()=>clipboardFallback.call(this,cells,text))
     return run(html,()=>clipboardFallback.call(this,html,text,files))
   }
   service.pasteByCopyId=function(copyId,type){return run(undefined,()=>pasteByCopyId.call(this,copyId,type),copyId)}

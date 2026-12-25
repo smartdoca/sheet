@@ -122,3 +122,5 @@ export async function createExlsxRecoveryCopy(bundle: ExlsxRecoveryBundle, workb
   snapshot.id = workbookId
   return createExlsxBaseline(snapshot, epochId)
 }
+
+export { sheetIndex } from './comparison'

@@ -463,3 +463,26 @@
   color: #f0f1f3;
   background: #121314;
 }
+
+.uos-editor .uos-office-group:has(> .uos-office-tile) {
+  width: max-content !important;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.uos-editor .uos-office-group > .uos-office-tile,
+.uos-editor .uos-office-group > span:has(> .uos-office-tile) {
+  flex: 0 1 auto;
+  min-width: 40px;
+}
+.uos-editor .uos-office-group > span > .uos-office-tile {
+  width: 100%;
+  min-width: 0;
+}
+/* Tile groups grow to fit translations and shrink when space is scarce. Keep
+   long labels inside buttons; title and aria-label retain the full name. */
+.uos-editor .uos-office-group .uos-office-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
