@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode,type MouseEvent} from 'react'
+import {useLayoutEffect,useEffect,useRef,useState,type ReactNode,type MouseEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {BorderType,BorderStyleTypes} from '@univerjs/core'
 import {BreakLineCommand} from '@univerjs/docs-ui'
@@ -29,6 +29,47 @@ export function OfficeToolbar({handle,readOnly,capabilities,menus=[],end,inlineA
   useEffect(()=>runtime?.formatPainter?.subscribe(()=>setPainterMode(runtime.formatPainter!.getMode())),[runtime])
   const [format,setFormat]=useState(empty),[width,setWidth]=useState(1400),[popup,setPopup]=useState<Popup>(null)
   const [position,setPosition]=useState({left:0,top:0}),[error,setError]=useState(''),[border,setBorder]=useState('#333333'),[hex,setHex]=useState('#2563eb'),[category,setCategory]=useState('sheet')
+  const insertButton=useRef<HTMLButtonElement>(null)
+  const moreButton=useRef<HTMLButtonElement>(null)
+  const pendingLink=useRef(false)
+  const positionBy=(name:Popup,element:HTMLElement)=>{
+    const r=element.getBoundingClientRect()
+    const w=name==='menu'?450:260
+    setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-w-8)),top:r.bottom+7})
+  }
+  // When insertion lives in overflow, measure its real anchor before painting.
+  useLayoutEffect(()=>{
+    if(!pendingLink.current || popup!=='more')return
+    pendingLink.current=false
+    if(insertButton.current)positionBy('link',insertButton.current)
+    setPopup('link')
+  },[popup])
+  // Keep the listener ahead of Univer even when permissions or the handle change.
+  const shortcutState=useRef({readOnly,handle,capabilities})
+  useLayoutEffect(()=>{shortcutState.current={readOnly,handle,capabilities}})
+  useLayoutEffect(()=>{
+    const link = (e:KeyboardEvent) => {
+      const {readOnly,handle,capabilities}=shortcutState.current
+      if (readOnly || e.defaultPrevented || e.isComposing || e.keyCode===229 || e.ctrlKey===e.metaKey ||
+          e.shiftKey || e.altKey || e.key.toLowerCase()!=='k' || !(e.target instanceof Element) ||
+          !container.current?.closest('.uos-editor')?.contains(e.target) ||
+          e.target.closest('input,textarea,select,[role="dialog"],[role="search"]') ||
+          handle.getFormatState().formula || capabilities?.cellEdit.enabled===false) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if(e.repeat)return
+      if(insertButton.current){
+        positionBy('link',insertButton.current)
+        setPopup('link')
+      }else if(moreButton.current){
+        positionBy('more',moreButton.current)
+        pendingLink.current=true
+        setPopup('more')
+      }
+    }
+    window.addEventListener('keydown',link,true)
+    return ()=>window.removeEventListener('keydown',link,true)
+  },[])
   const closePopup=()=>{
     if(!readOnly&&(popup==='link'||popup==='document'))handle.getNativeText()?.focus()
     setPopup(null)
@@ -66,8 +107,8 @@ export function OfficeToolbar({handle,readOnly,capabilities,menus=[],end,inlineA
   const active=(key:string,value:boolean):boolean|'mixed'=>!format.complete||format.mixed.includes(key)?'mixed':value
   const preserve=(e:MouseEvent)=>e.preventDefault()
   const button=(label:string,icon:ReactNode,action:()=>unknown,options:{large?:boolean;inlineLabel?:string;disabled?:boolean;pressed?:boolean|'mixed';reason?:string;arrow?:boolean}={})=><button key={label} type="button" className={options.large?'uos-office-tile':'uos-office-button'} aria-label={label} title={options.reason??label} aria-pressed={options.pressed} disabled={options.disabled??cellDisabled} onMouseDown={preserve} onClick={()=>run(action)}><span className="uos-office-icon">{typeof icon==='string'?<Icon name={icon}/>:icon}{options.arrow&&<Icon name="chevron"/>}</span>{options.large&&<span className="uos-office-label">{label}</span>}{options.inlineLabel&&<span className="uos-office-small-label">{options.inlineLabel}</span>}</button>
-  const open=(name:Popup,e:MouseEvent<HTMLElement>)=>{const r=e.currentTarget.getBoundingClientRect();const w=name==='menu'?450:260;setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-w-8)),top:r.bottom+7});setPopup(p=>p===name?null:name)}
-  const dropdown=(name:Popup,label:string,icon:ReactNode,large=false,off=false,inlineLabel?:string)=> <button type="button" className={large?'uos-office-tile':'uos-office-button'} title={label} aria-label={label} aria-expanded={popup===name} disabled={off} onMouseDown={preserve} onClick={e=>open(name,e)}><span className="uos-office-icon">{typeof icon==='string'?<Icon name={icon}/>:icon}<Icon name="chevron"/></span>{large&&<span className="uos-office-label">{label}</span>}{inlineLabel&&<span className="uos-office-small-label">{inlineLabel}</span>}</button>
+  const open=(name:Popup,e:MouseEvent<HTMLElement>)=>{positionBy(name,e.currentTarget);setPopup(p=>p===name?null:name)}
+  const dropdown=(name:Popup,label:string,icon:ReactNode,large=false,off=false,inlineLabel?:string)=> <button ref={name==='insert'?insertButton:name==='more'?moreButton:undefined} type="button" className={large?'uos-office-tile':'uos-office-button'} title={label} aria-label={label} aria-expanded={popup===name} disabled={off} onMouseDown={preserve} onClick={e=>open(name,e)}><span className="uos-office-icon">{typeof icon==='string'?<Icon name={icon}/>:icon}<Icon name="chevron"/></span>{large&&<span className="uos-office-label">{label}</span>}{inlineLabel&&<span className="uos-office-small-label">{inlineLabel}</span>}</button>
   const textAction=(label:string,icon:string,id:string,key:string,value:boolean)=>button(label,icon,()=>native(id),{disabled:textDisabled,pressed:active(key,value)})
   const number=(pattern:string)=>handle.setCellNumberFormat(format.selection,pattern)
   const decimal=(delta:number)=>{const p=style.n?.pattern??'0',m=/^(0|#,##0)(?:\.(0+))?(%)?$/.exec(p);if(!m)throw new Error(t('format.decimalRequired'));const n=Math.max(0,Math.min(12,(m[2]?.length??0)+delta));return number(m[1]+(n?'.'+'0'.repeat(n):'')+(m[3]??''))}

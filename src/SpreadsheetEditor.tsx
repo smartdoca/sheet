@@ -1,3 +1,5 @@
+import { attachSheetImageHeight } from './sheet-image-height'
+import { revealFrozenRange } from './actions'
 import {createInlineUploadBatch} from './inlineUploads'
 import {FloatingObjects} from './FloatingObjects'
 import {SheetBarAdd} from './SheetBarAdd'
@@ -142,6 +144,7 @@ export interface SpreadsheetEditorProps {
   initialRows?: number
   initialColumns?: number
   autoFitContent?: boolean
+  maxInlineImageHeight?: number
   autoFitMaxCells?: number
   showHeader?: boolean
   /** Hide the standalone save badge when the host owns the surrounding UI. */
@@ -343,6 +346,7 @@ export const SpreadsheetEditor = forwardRef<
     initialRows = DEFAULT_SHEET_ROWS,
     initialColumns = DEFAULT_SHEET_COLUMNS,
     autoFitContent = true,
+    maxInlineImageHeight,
     autoFitMaxCells = 2_000,
     showHeader = true,
     showSaveState = true,
@@ -419,6 +423,8 @@ export const SpreadsheetEditor = forwardRef<
   const autoSaveRef = useRef(autoSave)
   const autoSaveDelayRef = useRef(autoSaveDelay)
   const autoFitContentRef = useRef(autoFitContent)
+  const imageLimit = useRef(maxInlineImageHeight)
+  imageLimit.current = maxInlineImageHeight
   const autoFitMaxCellsRef = useRef(autoFitMaxCells)
   const resourceAdapterRef = useRef(resourceAdapter)
   const onImageUploadRef = useRef(onImageUpload)
@@ -866,13 +872,18 @@ export const SpreadsheetEditor = forwardRef<
   }, [])
   const selectedHere = useRef(false)
   useEffect(() => {
-    const pointer = (e: PointerEvent) => { selectedHere.current = !!editorRef.current?.contains(e.target as Node) }
+    const pointer = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('[data-u-comp="editor"]') && runtimeRef.current?.nativeText?.getState()) return
+      selectedHere.current = !!editorRef.current?.contains(e.target as Node)
+    }
     const paste = (e: ClipboardEvent) => {
-      // Whole-cell paste hooks cannot represent a native inline caret.
-      if (editingCellRef.current || readOnlyRef.current || !selectedHere.current || !onPasteContent || !e.clipboardData) return
+      if (readOnlyRef.current || !selectedHere.current || !onPasteContent || !e.clipboardData) return
       const active = document.activeElement
       if (active && active !== document.body && !editorRef.current?.contains(active) && !active.matches('[data-u-comp="editor"]')) return
-      const range = getSelection()
+      const draft = runtimeRef.current?.nativeText?.getState()
+      if (draft?.formula || draft?.composing || (editingCellRef.current && !draft)) return
+      const range = draft ? {sheetId:draft.cell.sheetId,startRow:draft.cell.row,endRow:draft.cell.row,
+        startColumn:draft.cell.column,endColumn:draft.cell.column} : getSelection()
       if (range && onPasteContent({ range, files: Array.from(e.clipboardData.files), text: e.clipboardData.getData('text/plain') })) {
         e.preventDefault(); e.stopImmediatePropagation()
       }
@@ -990,7 +1001,10 @@ export const SpreadsheetEditor = forwardRef<
 
   const revealCommentAnchor = useCallback((anchor: SpreadsheetCommentAnchor) => {
     const range = resolveCommentAnchor(anchor)
-    if (range) revealRange(range, { select: false })
+    if (range) {
+      revealRange(range, { select: false })
+      void revealFrozenRange(runtimeRef.current?.univerAPI, range).catch(error => onErrorRef.current?.(error))
+    }
     return range
   }, [resolveCommentAnchor, revealRange])
 
@@ -1730,6 +1744,10 @@ export const SpreadsheetEditor = forwardRef<
           () => onAttachmentPreviewRef.current,
           error => onErrorRef.current?.(error),
         ))
+        if (imageLimit.current && imageLimit.current > 0) {
+          const stop = attachSheetImageHeight(handleRef.current, imageLimit.current)
+          if (stop) customComponentDisposers.push(stop)
+        }
         onReady?.(handleRef.current)
       } catch (error) {
         const normalized = toError(error)

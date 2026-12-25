@@ -1,6 +1,6 @@
 {
   "name": "@smartdoca/sheet",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "description": "Embeddable React spreadsheet editor powered by Univer Sheets",
   "type": "module",
   "sideEffects": [
@@ -41,6 +41,11 @@
       "types": "./dist/yjs.d.ts",
       "import": "./dist/yjs.js",
       "require": "./dist/yjs.cjs"
+    },
+    "./interactions": {
+      "types": "./dist/interactions.d.ts",
+      "import": "./dist/interactions.js",
+      "require": "./dist/interactions.cjs"
     },
     "./style.css": "./dist/index.css",
     "./xlsx": {
